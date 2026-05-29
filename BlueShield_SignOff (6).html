@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blue Shield Sign-Off">
+<title>Blue Shield – Sign-Off Sheet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #1a5fa8; --blue-dark: #134a87; --blue-light: #e8f1fb;
+    --text: #1a1a1a; --text-muted: #666; --border: #d0d0d0;
+    --bg: #f4f6f9; --card: #ffffff; --green: #2a9d5c;
+    --red: #c0392b; --orange: #e07b20; --radius: 10px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+  header { background: var(--blue); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  header .brand { font-size: 15px; font-weight: 700; }
+  header .sub { font-size: 11px; opacity: 0.82; margin-top: 2px; }
+  .tab-bar { display: flex; background: var(--blue-dark); }
+  .tab-btn { flex: 1; padding: 11px 6px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.65); background: none; border: none; cursor: pointer; font-family: inherit; border-bottom: 3px solid transparent; transition: all 0.15s; -webkit-tap-highlight-color: transparent; }
+  .tab-btn.active { color: #fff; border-bottom-color: #fff; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .wrap { padding: 12px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .card-header { background: var(--blue); color: #fff; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; font-size: 14px; font-weight: 600; }
+  .card-header svg { transition: transform 0.25s; flex-shrink: 0; }
+  .card-header.open svg { transform: rotate(180deg); }
+  .card-body { display: none; padding: 14px; }
+  .card-body.open { display: block; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+  .field input[type=text], .field input[type=date], .field textarea { width: 100%; font-size: 15px; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fff; color: var(--text); font-family: inherit; -webkit-appearance: none; transition: border-color 0.15s; }
+  .field input:focus, .field textarea:focus { outline: none; border-color: var(--blue); }
+  .field textarea { min-height: 72px; resize: vertical; line-height: 1.5; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .elev-table { width: 100%; border-collapse: collapse; }
+  .elev-table thead th { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 4px 6px 8px; border-bottom: 2px solid var(--border); text-align: left; }
+  .elev-table thead th:nth-child(2), .elev-table thead th:nth-child(3) { text-align: center; width: 58px; }
+  .elev-table tbody tr { border-bottom: 1px solid #eee; }
+  .elev-table tbody tr:last-child { border-bottom: none; }
+  .elev-table td { padding: 9px 6px; vertical-align: middle; }
+  .elev-table td:first-child { font-size: 14px; }
+  .elev-table td:nth-child(2), .elev-table td:nth-child(3) { text-align: center; }
+  .elev-table td:last-child input[type=text] { width: 100%; font-size: 13px; border: none; border-bottom: 1.5px solid var(--border); padding: 3px 2px; background: transparent; color: var(--text); font-family: inherit; }
+  .elev-table td:last-child input:focus { outline: none; border-color: var(--blue); }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--blue); cursor: pointer; }
+
+  /* After photo section on elevations */
+  .after-photo-section { margin-top: 14px; border-top: 1.5px solid var(--border); padding-top: 12px; }
+  .after-photo-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .after-photo-badge { background: var(--green); color: #fff; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 3px 8px; border-radius: 20px; }
+  .after-photo-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .after-photo-subtitle { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .photo-thumb { position: relative; border-radius: 6px; overflow: hidden; background: #eee; border: 1.5px solid var(--border); }
+  .photo-thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .photo-thumb .remove-btn { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; text-align: center; cursor: pointer; padding: 0; font-family: inherit; }
+  .photo-thumb .photo-meta { background: rgba(0,0,0,0.6); color: #fff; font-size: 8px; padding: 3px 5px; line-height: 1.4; }
+  .photo-thumb .photo-meta .photo-label-text { font-weight: 700; }
+  .photo-thumb .photo-meta .photo-ts { opacity: 0.85; }
+  .add-photo-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; background: var(--blue-light); color: var(--blue); border: 1.5px dashed var(--blue); border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .add-photo-btn.green { background: #edf7f2; color: var(--green); border-color: var(--green); }
+  .hidden-input { display: none; }
+
+  /* Fault cards */
+  .subsection-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--blue); margin: 16px 0 8px; }
+  .subsection-label:first-child { margin-top: 0; }
+  .fault-card { border: 1.5px solid var(--border); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+  .fault-card-header { background: #f0f4fa; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.4px; }
+  .fault-card-body { padding: 10px 12px; }
+  .fault-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .fault-row input[type=text] { width: 100%; font-size: 14px; border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 10px; background: #fff; color: var(--text); font-family: inherit; -webkit-appearance: none; }
+  .fault-row input:focus { outline: none; border-color: var(--blue); }
+  .fault-row label { display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .photo-section-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+  .rem-table { width: 100%; border-collapse: collapse; }
+  .rem-table th { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 4px 0 8px; border-bottom: 2px solid var(--border); text-align: left; }
+  .rem-table td { padding: 6px 0; border-bottom: 1px solid #eee; }
+  .rem-table tr:last-child td { border-bottom: none; }
+  .rem-table td input[type=text] { width: 100%; font-size: 13px; border: none; border-bottom: 1.5px solid var(--border); padding: 3px 2px; background: transparent; color: var(--text); font-family: inherit; }
+  .rem-table td input:focus { outline: none; border-color: var(--blue); }
+  .rem-table td:first-child { width: 38%; padding-right: 8px; }
+  .signoff-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .signoff-row label { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; min-width: 120px; line-height: 1.3; }
+  .signoff-row input { flex: 1; font-size: 15px; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fff; color: var(--text); font-family: inherit; -webkit-appearance: none; }
+  .signoff-row input:focus { outline: none; border-color: var(--blue); }
+  .confirm-note { font-size: 12px; color: var(--text-muted); font-style: italic; line-height: 1.6; margin-bottom: 16px; padding: 10px 12px; background: var(--blue-light); border-radius: 8px; border-left: 3px solid var(--blue); }
+  .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+  .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: var(--radius); padding: 14px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-outline { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+  .job-list-empty { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
+  .job-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; }
+  .job-item-info { flex: 1; min-width: 0; }
+  .job-item-addr { font-size: 15px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-item-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .job-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .job-action-btn { border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .job-load-btn { background: var(--blue-light); color: var(--blue); }
+  .job-del-btn { background: #fdecea; color: var(--red); }
+  .save-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 20px; border-radius: 30px; font-size: 14px; font-weight: 600; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+  .save-toast.show { opacity: 1; }
+  .new-job-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--blue); color: #fff; border: none; border-radius: var(--radius); padding: 14px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; margin-bottom: 14px; -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">&#x1F6E1; Blue Shield Advanced Exterior Solutions</div>
+  <div class="sub">Exterior Cleaning Inspection &amp; Quality Sign-Off</div>
+</header>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('form')">&#x270F; Current job</button>
+  <button class="tab-btn" onclick="showTab('jobs')">&#x1F4CB; Saved jobs</button>
+</div>
+
+<div id="view-form" class="view active">
+<div class="wrap">
+  <div class="card">
+    <div class="card-header open" onclick="toggle(this)">
+      Property details
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="card-body open">
+      <div class="field"><label>Property address</label><textarea id="address" placeholder="Full property address..." oninput="autosaveDraft()"></textarea></div>
+      <div class="field"><label>Cleaning technician(s)</label><input type="text" id="technician" placeholder="Name(s)" oninput="autosaveDraft()"></div>
+      <div class="field"><label>Supervisor / inspector</label><input type="text" id="supervisor" value="Jack Collinson" oninput="autosaveDraft()"></div>
+      <div class="two-col">
+        <div class="field"><label>Date cleaned</label><input type="date" id="dateCleaned" onchange="autosaveDraft()"></div>
+        <div class="field"><label>Date checked</label><input type="date" id="dateChecked" onchange="autosaveDraft()"></div>
+      </div>
+    </div>
+  </div>
+  <div id="elevations"></div>
+  <div class="card">
+    <div class="card-header" onclick="toggle(this)">
+      Faults &amp; remedial works
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="card-body">
+      <div class="subsection-label">Faults found prior to sign-off</div>
+      <div id="faults-container"></div>
+      <div class="subsection-label" style="margin-top:20px">Recommended remedial works</div>
+      <table class="rem-table">
+        <thead><tr><th>Elevation / area</th><th>Recommended action</th></tr></thead>
+        <tbody id="remedial-body"></tbody>
+      </table>
+      <div class="field" style="margin-top:16px"><label>General notes</label><textarea id="genNotes" placeholder="Any additional notes..." oninput="autosaveDraft()"></textarea></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header open" onclick="toggle(this)">
+      Final quality sign-off
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="card-body open">
+      <p class="confirm-note">I confirm that the above property has been inspected and completed to the required standard, subject to any faults or remedial works noted above.</p>
+      <div class="signoff-row"><label>Technician name</label><input type="text" id="so-tech" placeholder="Full name" oninput="autosaveDraft()"></div>
+      <div class="signoff-row"><label>Supervisor (Jack Collinson)</label><input type="text" id="so-super" placeholder="Initials / signature" oninput="autosaveDraft()"></div>
+      <div class="signoff-row"><label>Date signed off</label><input type="date" id="so-date" onchange="autosaveDraft()" style="flex:1;font-size:15px;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;background:#fff;color:var(--text);font-family:inherit;-webkit-appearance:none;"></div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-blue" onclick="saveJob()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save job
+    </button>
+    <button class="btn btn-green" onclick="generatePDF()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download PDF
+    </button>
+  </div>
+  <button class="btn btn-outline" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;font-size:15px;font-weight:700;border-radius:var(--radius);cursor:pointer;-webkit-tap-highlight-color:transparent;" onclick="newJob()">+ Start new job</button>
+</div>
+</div>
+
+<div id="view-jobs" class="view">
+<div class="wrap">
+  <button class="new-job-btn" onclick="showTab('form')">+ Current job / new job</button>
+  <div id="job-list"></div>
+</div>
+</div>
+
+<div class="save-toast" id="toast"></div>
+
+<script>
+const elevItems = ["Windows","Frames","Soffits","Fascias","Guttering","Downpipes","Cladding","Render","Roof area","Porchway","Canopy","Attached garage","Final finish check"];
+const elevNames = ["Front elevation","Rear elevation","Side elevation 1","Side elevation 2"];
+
+// Photo stores
+// afterPhotos[ei] = [{dataUrl, label, timestamp}, ...]
+// faultPhotos[i]  = [{dataUrl, label, timestamp}, ...]
+const afterPhotos = {0:[],1:[],2:[],3:[]};
+const faultPhotos = {0:[],1:[],2:[],3:[]};
+
+function nowStamp() {
+  const d = new Date();
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) + ' ' +
+         d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+
+// Build elevation cards
+const elevWrap = document.getElementById('elevations');
+elevNames.forEach((elev, ei) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-header" onclick="toggle(this)">${elev}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="card-body">
+      <table class="elev-table">
+        <thead><tr><th>Item</th><th>Cleaned</th><th>Checked</th><th>Comments</th></tr></thead>
+        <tbody>${elevItems.map(item => `<tr>
+            <td>${item}</td>
+            <td><input type="checkbox" id="cl-${ei}-${item}" onchange="autosaveDraft()"></td>
+            <td><input type="checkbox" id="ch-${ei}-${item}" onchange="autosaveDraft()"></td>
+            <td><input type="text" id="co-${ei}-${item}" placeholder="Note..." oninput="autosaveDraft()"></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+
+      <div class="after-photo-section">
+        <div class="after-photo-header">
+          <span class="after-photo-badge">After clean</span>
+          <div>
+            <div class="after-photo-title">Supervisor sign-off photos</div>
+            <div class="after-photo-subtitle">Add photos showing ${elev} in clean state</div>
+          </div>
+        </div>
+        <div class="photo-grid" id="after-grid-${ei}"></div>
+        <button class="add-photo-btn green" onclick="triggerAfterPhoto(${ei})">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M20.094 6H18l-1.447-2H7.447L6 6H3.906A1.906 1.906 0 0 0 2 7.906v11.188C2 20.147 2.853 21 3.906 21h16.188A1.906 1.906 0 0 0 22 19.094V7.906A1.906 1.906 0 0 0 20.094 6z"/></svg>
+          Add after-clean photo
+        </button>
+        <input type="file" accept="image/*" capture="environment" class="hidden-input" id="after-input-${ei}" onchange="handleAfterPhoto(event,${ei})">
+      </div>
+    </div>`;
+  elevWrap.appendChild(card);
+});
+
+// Build fault cards
+const faultsContainer = document.getElementById('faults-container');
+[0,1,2,3].forEach(i => {
+  const fc = document.createElement('div');
+  fc.className = 'fault-card';
+  fc.innerHTML = `
+    <div class="fault-card-header">Fault ${i+1}</div>
+    <div class="fault-card-body">
+      <div class="fault-row">
+        <div><label>Elevation / area</label><input type="text" id="f-elev-${i}" placeholder="e.g. Front" oninput="autosaveDraft()"></div>
+        <div><label>Fault / issue</label><input type="text" id="f-fault-${i}" placeholder="Describe fault..." oninput="autosaveDraft()"></div>
+      </div>
+      <div class="photo-section-label">Fault photos</div>
+      <div class="photo-grid" id="photo-grid-${i}"></div>
+      <button class="add-photo-btn" onclick="triggerFaultPhoto(${i})">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M20.094 6H18l-1.447-2H7.447L6 6H3.906A1.906 1.906 0 0 0 2 7.906v11.188C2 20.147 2.853 21 3.906 21h16.188A1.906 1.906 0 0 0 22 19.094V7.906A1.906 1.906 0 0 0 20.094 6z"/></svg>
+        Add fault photo
+      </button>
+      <input type="file" accept="image/*" capture="environment" class="hidden-input" id="photo-input-${i}" onchange="handleFaultPhoto(event,${i})">
+    </div>`;
+  faultsContainer.appendChild(fc);
+});
+
+// Remedial rows
+const remBody = document.getElementById('remedial-body');
+[0,1,2,3].forEach(i => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" id="r-elev-${i}" placeholder="Area..." oninput="autosaveDraft()"></td><td><input type="text" id="r-action-${i}" placeholder="Action..." oninput="autosaveDraft()"></td>`;
+  remBody.appendChild(tr);
+});
+
+// ---- UI helpers ----
+function toggle(h) { h.classList.toggle('open'); h.nextElementSibling.classList.toggle('open'); }
+function showTab(tab) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active');
+  document.querySelectorAll('.tab-btn')[tab==='form'?0:1].classList.add('active');
+  if(tab==='jobs') renderJobList();
+}
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function fmtDate(val) { if(!val) return '--'; const [y,m,d]=val.split('-'); return `${d}/${m}/${y}`; }
+function v(id) { const el=document.getElementById(id); return el?el.value.trim():''; }
+function chk(id) { const el=document.getElementById(id); return el?el.checked:false; }
+
+// ---- Photo rendering ----
+function renderPhotoGrid(gridId, photos, removeFn) {
+  const grid = document.getElementById(gridId); if(!grid) return;
+  grid.innerHTML = '';
+  photos.forEach((photo, pi) => {
+    const thumb = document.createElement('div'); thumb.className = 'photo-thumb';
+    thumb.innerHTML = `<img src="${photo.dataUrl}" alt="Photo">
+      <button class="remove-btn" onclick="${removeFn}(${pi})">x</button>
+      <div class="photo-meta">
+        ${photo.label ? `<div class="photo-label-text">${photo.label}</div>` : ''}
+        <div class="photo-ts">${photo.timestamp||''}</div>
+      </div>`;
+    grid.appendChild(thumb);
+  });
+}
+
+// Compress image via canvas before storing — keeps localStorage usage low
+function compressImage(file, callback) {
+  const MAX_PX = 1200;
+  const QUALITY = 0.72;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      let w = img.width, h = img.height;
+      if (w > MAX_PX || h > MAX_PX) {
+        if (w > h) { h = Math.round(h * MAX_PX / w); w = MAX_PX; }
+        else { w = Math.round(w * MAX_PX / h); h = MAX_PX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL('image/jpeg', QUALITY));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// After-clean photos
+function triggerAfterPhoto(ei) { document.getElementById(`after-input-${ei}`).click(); }
+function handleAfterPhoto(event, ei) {
+  const file=event.target.files[0]; if(!file) return;
+  compressImage(file, function(dataUrl) {
+    const label=prompt('Short label for this photo (optional):')||'';
+    afterPhotos[ei].push({dataUrl, label, timestamp:nowStamp()});
+    renderPhotoGrid(`after-grid-${ei}`, afterPhotos[ei], `removeAfterPhoto_${ei}`);
+    autosaveDraft();
+  });
+  event.target.value='';
+}
+// Dynamic remove functions for after photos
+[0,1,2,3].forEach(ei => {
+  window[`removeAfterPhoto_${ei}`] = function(pi) {
+    afterPhotos[ei].splice(pi,1);
+    renderPhotoGrid(`after-grid-${ei}`, afterPhotos[ei], `removeAfterPhoto_${ei}`);
+    autosaveDraft();
+  };
+});
+
+// Fault photos
+function triggerFaultPhoto(i) { document.getElementById(`photo-input-${i}`).click(); }
+function handleFaultPhoto(event, i) {
+  const file=event.target.files[0]; if(!file) return;
+  compressImage(file, function(dataUrl) {
+    const label=prompt('Short label for this photo (optional):')||'';
+    faultPhotos[i].push({dataUrl, label, timestamp:nowStamp()});
+    renderPhotoGrid(`photo-grid-${i}`, faultPhotos[i], `removeFaultPhoto_${i}`);
+    autosaveDraft();
+  });
+  event.target.value='';
+}
+[0,1,2,3].forEach(i => {
+  window[`removeFaultPhoto_${i}`] = function(pi) {
+    faultPhotos[i].splice(pi,1);
+    renderPhotoGrid(`photo-grid-${i}`, faultPhotos[i], `removeFaultPhoto_${i}`);
+    autosaveDraft();
+  };
+});
+
+// ---- Data ----
+function collectFormData() {
+  const data = {
+    address:v('address'), technician:v('technician'), supervisor:v('supervisor'),
+    dateCleaned:v('dateCleaned'), dateChecked:v('dateChecked'),
+    elevations:{}, faults:[], remedial:[], genNotes:v('genNotes'),
+    soTech:v('so-tech'), soSuper:v('so-super'), soDate:v('so-date'),
+    savedAt:new Date().toISOString(), faultPhotos:{}, afterPhotos:{}
+  };
+  elevNames.forEach((elev,ei) => {
+    data.elevations[ei]={};
+    elevItems.forEach(item => { data.elevations[ei][item]={cleaned:chk(`cl-${ei}-${item}`),checked:chk(`ch-${ei}-${item}`),comment:v(`co-${ei}-${item}`)}; });
+    data.afterPhotos[ei]=afterPhotos[ei];
+  });
+  [0,1,2,3].forEach(i => {
+    data.faults.push({area:v(`f-elev-${i}`),fault:v(`f-fault-${i}`)});
+    data.remedial.push({area:v(`r-elev-${i}`),action:v(`r-action-${i}`)});
+    data.faultPhotos[i]=faultPhotos[i];
+  });
+  return data;
+}
+
+function populateForm(data) {
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
+  const setChk=(id,val)=>{const el=document.getElementById(id);if(el)el.checked=!!val;};
+  set('address',data.address); set('technician',data.technician);
+  set('supervisor',data.supervisor||'Jack Collinson');
+  set('dateCleaned',data.dateCleaned); set('dateChecked',data.dateChecked);
+  set('genNotes',data.genNotes); set('so-tech',data.soTech);
+  set('so-super',data.soSuper); set('so-date',data.soDate);
+  if(data.elevations) {
+    elevNames.forEach((elev,ei) => {
+      elevItems.forEach(item => {
+        const d=(data.elevations[ei]||{})[item]||{};
+        setChk(`cl-${ei}-${item}`,d.cleaned); setChk(`ch-${ei}-${item}`,d.checked); set(`co-${ei}-${item}`,d.comment);
+      });
+      afterPhotos[ei]=(data.afterPhotos&&data.afterPhotos[ei])||[];
+      renderPhotoGrid(`after-grid-${ei}`, afterPhotos[ei], `removeAfterPhoto_${ei}`);
+    });
+  }
+  [0,1,2,3].forEach(i => {
+    set(`f-elev-${i}`,(data.faults[i]||{}).area); set(`f-fault-${i}`,(data.faults[i]||{}).fault);
+    set(`r-elev-${i}`,(data.remedial[i]||{}).area); set(`r-action-${i}`,(data.remedial[i]||{}).action);
+    faultPhotos[i]=(data.faultPhotos&&data.faultPhotos[i])||[];
+    renderPhotoGrid(`photo-grid-${i}`, faultPhotos[i], `removeFaultPhoto_${i}`);
+  });
+}
+
+// ---- Storage ----
+const DRAFT_KEY='bs_draft';
+function storageKey(addr){return 'bs_job_'+addr.toLowerCase().replace(/\s+/g,'_').substring(0,60);}
+function autosaveDraft(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(collectFormData()));}catch(e){}}
+function saveJob(){
+  const addr=v('address');
+  if(!addr){alert('Please enter a property address before saving.');return;}
+  const data=collectFormData();
+  try{
+    localStorage.setItem(storageKey(addr),JSON.stringify(data));
+    localStorage.setItem(DRAFT_KEY,JSON.stringify(data));
+    showToast('Saved: '+addr.substring(0,40));
+  }catch(e){alert('Could not save — storage may be full. Try removing some photos.');}
+}
+function loadJob(key){
+  const raw=localStorage.getItem(key); if(!raw) return;
+  try{populateForm(JSON.parse(raw)); showTab('form'); showToast('Job loaded');}catch(e){alert('Could not load job.');}
+}
+function deleteJob(key,addr){
+  if(!confirm('Delete saved job for:\n'+addr+'?')) return;
+  localStorage.removeItem(key); renderJobList();
+}
+function newJob(){
+  if(!confirm('Start a new job? Make sure you have saved first.')) return;
+  populateForm({supervisor:'Jack Collinson'});
+  [0,1,2,3].forEach(i=>{faultPhotos[i]=[]; renderPhotoGrid(`photo-grid-${i}`,faultPhotos[i],`removeFaultPhoto_${i}`);});
+  elevNames.forEach((_,ei)=>{afterPhotos[ei]=[]; renderPhotoGrid(`after-grid-${ei}`,afterPhotos[ei],`removeAfterPhoto_${ei}`);});
+  localStorage.removeItem(DRAFT_KEY);
+  showTab('form'); showToast('New job started');
+}
+function renderJobList(){
+  const list=document.getElementById('job-list');
+  const jobs=[];
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i); if(!key.startsWith('bs_job_')) continue;
+    try{const data=JSON.parse(localStorage.getItem(key)); jobs.push({key,data});}catch(e){}
+  }
+  jobs.sort((a,b)=>(b.data.savedAt||'').localeCompare(a.data.savedAt||''));
+  if(jobs.length===0){list.innerHTML='<div class="job-list-empty">No saved jobs yet.<br>Fill in a job and tap <strong>Save job</strong>.</div>';return;}
+  list.innerHTML=jobs.map(({key,data})=>{
+    const addr=data.address||'Unknown address';
+    const saved=data.savedAt?new Date(data.savedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    const fpc=[0,1,2,3].reduce((n,i)=>n+((data.faultPhotos&&data.faultPhotos[i])?data.faultPhotos[i].length:0),0);
+    const apc=[0,1,2,3].reduce((n,ei)=>n+((data.afterPhotos&&data.afterPhotos[ei])?data.afterPhotos[ei].length:0),0);
+    const meta=[data.technician,saved,fpc?fpc+' fault photo'+(fpc>1?'s':''):'',apc?apc+' after photo'+(apc>1?'s':''):''].filter(Boolean).join(' &bull; ');
+    return `<div class="job-item">
+      <div class="job-item-info">
+        <div class="job-item-addr">${addr}</div>
+        <div class="job-item-meta">${meta}</div>
+      </div>
+      <div class="job-item-actions">
+        <button class="job-action-btn job-load-btn" onclick="loadJob('${key}')">Load</button>
+        <button class="job-action-btn job-del-btn" onclick="deleteJob('${key}','${addr.replace(/'/g,"\\'")}')">Del</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const draft=localStorage.getItem(DRAFT_KEY);
+  if(draft){try{populateForm(JSON.parse(draft));}catch(e){}}
+});
+
+// ---- PDF ----
+function generatePDF(){
+  if(typeof window.jspdf==='undefined'){alert('PDF library still loading. Please try again.');return;}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=14; let y=0;
+  function needSpace(sp){if(y+sp>275){doc.addPage();y=16;}}
+
+  // Helper to draw a section of photos in the PDF
+  function drawPhotos(photos) {
+    if(!photos||photos.length===0) return;
+    doc.setTextColor(100,100,100); doc.setFontSize(8); doc.setFont(undefined,'bold');
+    doc.text('PHOTOS', M, y); y+=5;
+    const imgW=55,imgH=42,gap=5; let col=0,rowY=y;
+    photos.forEach(photo=>{
+      if(col===0){needSpace(imgH+16); rowY=y; y+=imgH+16;}
+      const x=M+col*(imgW+gap);
+      try{
+        let fmt='JPEG';
+        if(photo.dataUrl.includes('image/png')) fmt='PNG';
+        else if(photo.dataUrl.includes('image/webp')) fmt='WEBP';
+        doc.addImage(photo.dataUrl,fmt,x,rowY,imgW,imgH,undefined,'MEDIUM');
+        doc.setDrawColor(180,180,180); doc.setLineWidth(0.3); doc.rect(x,rowY,imgW,imgH);
+        const metaLines=[];
+        if(photo.label) metaLines.push(photo.label.substring(0,28));
+        if(photo.timestamp) metaLines.push(photo.timestamp);
+        if(metaLines.length){
+          doc.setFontSize(6.5); doc.setTextColor(50,50,50); doc.setFont(undefined,'normal');
+          metaLines.forEach((line,li)=>{ doc.text(line,x,rowY+imgH+4+(li*4)); });
+        }
+      }catch(e){console.warn('img err',e);}
+      col++; if(col===3) col=0;
+    });
+    if(col>0) y+=4;
+  }
+
+  // Header
+  doc.setFillColor(26,95,168); doc.rect(0,0,W,30,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(15); doc.setFont(undefined,'bold');
+  doc.text('BLUE SHIELD Advanced Exterior Solutions Ltd',M,12);
+  doc.setFontSize(10); doc.setFont(undefined,'normal');
+  doc.text('Exterior Cleaning Inspection & Quality Sign-Off Sheet',M,21);
+  y=38;
+
+  // Property details
+  doc.setTextColor(26,95,168); doc.setFontSize(11); doc.setFont(undefined,'bold');
+  doc.text('PROPERTY DETAILS',M,y); y+=6;
+  doc.setLineWidth(0.4); doc.setDrawColor(26,95,168); doc.line(M,y,W-M,y); y+=5;
+  [['Property address',v('address')],['Cleaning technician(s)',v('technician')],['Supervisor / inspector',v('supervisor')],['Date cleaned',fmtDate(v('dateCleaned'))],['Date checked',fmtDate(v('dateChecked'))]].forEach(([lbl,val])=>{
+    doc.setTextColor(100,100,100); doc.setFontSize(8.5); doc.setFont(undefined,'bold'); doc.text(lbl.toUpperCase(),M,y);
+    doc.setTextColor(30,30,30); doc.setFont(undefined,'normal'); doc.setFontSize(10);
+    doc.splitTextToSize(val||'--',W-M*2).forEach(l=>{doc.text(l,M,y+4.5);y+=4.5;}); y+=5;
+  });
+  y+=3;
+
+  // Elevations
+  elevNames.forEach((elev,ei)=>{
+    needSpace(14+elevItems.length*6);
+    doc.setFillColor(26,95,168); doc.rect(M,y-3,W-M*2,8,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont(undefined,'bold');
+    doc.text(elev.toUpperCase(),M+3,y+2); y+=10;
+    doc.setTextColor(100,100,100); doc.setFontSize(8); doc.setFont(undefined,'bold');
+    doc.text('ITEM',M,y); doc.text('CLEANED',M+80,y,{align:'center'}); doc.text('CHECKED',M+100,y,{align:'center'}); doc.text('COMMENTS',M+110,y);
+    y+=4; doc.setDrawColor(200,200,200); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); y+=3;
+    doc.setFont(undefined,'normal'); doc.setFontSize(9);
+    elevItems.forEach(item=>{
+      needSpace(6);
+      const cl=chk(`cl-${ei}-${item}`),ch=chk(`ch-${ei}-${item}`),co=v(`co-${ei}-${item}`);
+      doc.setTextColor(30,30,30); doc.text(item,M,y);
+      doc.setTextColor(cl?26:160,cl?95:160,cl?168:160); doc.text(cl?'YES':'no',M+80,y,{align:'center'});
+      doc.setTextColor(ch?26:160,ch?95:160,ch?168:160); doc.text(ch?'YES':'no',M+100,y,{align:'center'});
+      doc.setTextColor(80,80,80); if(co) doc.text(co.substring(0,40),M+110,y);
+      doc.setDrawColor(230,230,230); doc.line(M,y+1.5,W-M,y+1.5); y+=6;
+    });
+
+    // After-clean photos for this elevation
+    const aps=afterPhotos[ei];
+    if(aps&&aps.length>0){
+      y+=3; needSpace(18);
+      // Green sub-header
+      doc.setFillColor(42,157,92); doc.rect(M,y-3,W-M*2,7,'F');
+      doc.setTextColor(255,255,255); doc.setFontSize(8); doc.setFont(undefined,'bold');
+      doc.text('AFTER-CLEAN SUPERVISOR PHOTOS — '+elev.toUpperCase(),M+3,y+1); y+=8;
+      drawPhotos(aps);
+    }
+    y+=5;
+  });
+
+  // Faults
+  needSpace(16);
+  doc.setFillColor(26,95,168); doc.rect(M,y-3,W-M*2,8,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont(undefined,'bold');
+  doc.text('FAULTS FOUND PRIOR TO SIGN-OFF',M+3,y+2); y+=12;
+  [0,1,2,3].forEach(i=>{
+    const area=v(`f-elev-${i}`),fault=v(`f-fault-${i}`),photos=faultPhotos[i];
+    if(!area&&!fault&&photos.length===0) return;
+    needSpace(22);
+    doc.setFillColor(240,244,250); doc.rect(M,y-4,W-M*2,7,'F');
+    doc.setTextColor(26,95,168); doc.setFontSize(9); doc.setFont(undefined,'bold');
+    doc.text(`FAULT ${i+1}`,M+3,y+0.5); y+=7;
+    doc.setTextColor(100,100,100); doc.setFontSize(8); doc.setFont(undefined,'bold');
+    doc.text('ELEVATION / AREA',M,y); doc.text('FAULT / ISSUE',M+80,y); y+=4;
+    doc.setFont(undefined,'normal'); doc.setFontSize(10); doc.setTextColor(30,30,30);
+    doc.text(area||'--',M,y); doc.text(fault||'--',M+80,y); y+=7;
+    drawPhotos(photos);
+    doc.setDrawColor(220,220,220); doc.setLineWidth(0.3); doc.line(M,y,W-M,y); y+=6;
+  });
+  y+=2;
+
+  // Remedial
+  needSpace(16);
+  doc.setFillColor(26,95,168); doc.rect(M,y-3,W-M*2,8,'F');
+  doc.setTextColor(255,255,255); doc.setFont(undefined,'bold'); doc.setFontSize(9);
+  doc.text('RECOMMENDED REMEDIAL WORKS',M+3,y+2); y+=12;
+  doc.setTextColor(100,100,100); doc.setFont(undefined,'bold'); doc.setFontSize(8);
+  doc.text('ELEVATION / AREA',M,y); doc.text('RECOMMENDED ACTION',M+55,y); y+=5;
+  doc.setDrawColor(200,200,200); doc.line(M,y,W-M,y); y+=4;
+  doc.setFont(undefined,'normal'); doc.setTextColor(30,30,30); doc.setFontSize(9);
+  [0,1,2,3].forEach(i=>{
+    const ea=v(`r-elev-${i}`),ac=v(`r-action-${i}`);
+    if(ea||ac){needSpace(7);doc.text(ea||'--',M,y);doc.text(ac||'--',M+55,y);doc.setDrawColor(230,230,230);doc.line(M,y+2,W-M,y+2);y+=7;}
+  });
+  y+=4;
+
+  const notes=v('genNotes');
+  if(notes){
+    needSpace(20);
+    doc.setFillColor(26,95,168); doc.rect(M,y-3,W-M*2,8,'F');
+    doc.setTextColor(255,255,255); doc.setFont(undefined,'bold'); doc.setFontSize(9);
+    doc.text('GENERAL NOTES',M+3,y+2); y+=10;
+    doc.setTextColor(30,30,30); doc.setFont(undefined,'normal'); doc.setFontSize(9);
+    doc.splitTextToSize(notes,W-M*2).forEach(l=>{needSpace(6);doc.text(l,M,y);y+=5;}); y+=4;
+  }
+
+  // Sign-off
+  needSpace(55);
+  doc.setFillColor(26,95,168); doc.rect(M,y-3,W-M*2,8,'F');
+  doc.setTextColor(255,255,255); doc.setFont(undefined,'bold'); doc.setFontSize(9);
+  doc.text('FINAL QUALITY SIGN-OFF',M+3,y+2); y+=12;
+  doc.setTextColor(70,70,70); doc.setFont(undefined,'italic'); doc.setFontSize(8.5);
+  doc.splitTextToSize('I confirm that the above property has been inspected and completed to the required standard, subject to any faults or remedial works noted above.',W-M*2).forEach(l=>{doc.text(l,M,y);y+=5;}); y+=6;
+  [['Cleaning technician name',v('so-tech')],['Supervisor sign-off (Jack Collinson)',v('so-super')],['Date signed off',fmtDate(v('so-date'))]].forEach(([lbl,val])=>{
+    doc.setFont(undefined,'bold'); doc.setFontSize(8.5); doc.setTextColor(100,100,100); doc.text(lbl.toUpperCase()+':',M,y);
+    doc.setDrawColor(26,95,168); doc.setLineWidth(0.5); doc.line(M+80,y+1,W-M,y+1);
+    if(val){doc.setFont(undefined,'normal');doc.setTextColor(30,30,30);doc.setFontSize(10);doc.text(val,M+82,y);}
+    y+=12;
+  });
+
+  // Page footers
+  const total=doc.getNumberOfPages();
+  for(let p=1;p<=total;p++){
+    doc.setPage(p); doc.setFontSize(7); doc.setTextColor(160,160,160); doc.setFont(undefined,'normal');
+    doc.text('Blue Shield Advanced Exterior Solutions Ltd  |  Exterior Cleaning Inspection & Quality Sign-Off Sheet',W/2,290,{align:'center'});
+    doc.text(`Page ${p} of ${total}`,W-M,290,{align:'right'});
+  }
+
+  const addr=v('address');
+  doc.save(addr?`BlueShield_${addr.replace(/[^a-z0-9]/gi,'_').substring(0,30)}.pdf`:'BlueShield_SignOff.pdf');
+}
+</script>
+</body>
+</html>
